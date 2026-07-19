@@ -73,23 +73,4 @@ Claude Code のプラグインとして導入する。このリポジトリを c
 プラグイン本体ではなく利用側プロジェクトの `.claude/ace/` 配下に置かれる
 (`docs/data-model.md` 参照)。
 
-## 現在の状態
-
-`docs/roadmap.md` の **Phase 6 まで実装済み**(テスト: `uvx pytest tests/`)。
-
-- Phase 0: パス解決・DB初期化・コンパイラ。動作確認済み
-- Phase 1: `/note-lesson`。シードブレット登録と `playbook.md` への反映を確認済み
-- Phase 2: フック配線。実セッションでSessionStart注入・テスト失敗捕捉の発火を確認済み。
-  **注意**: `PostToolUse` はツール成功時にしか発火しないため、exit code非0の失敗は
-  `PostToolUseFailure` で捕捉する(`docs/feedback-pipeline.md`)
-- Phase 3: Reflector(`scripts/session_end.py` が `claude -p` でヘッドレス起動)。
-  実観測から妥当な差分JSONが得られることを確認済み
-- Phase 4: Curator(`scripts/curator_merge.py`、決定的マージ)。重複判定・pin保護・
-  candidate作成・delta記録をpytestで検証済み
-- Phase 5: 評価ゲート(`scripts/governance_gate.py`)とコンパイル本番版
-  (候補セクション・件数上限・pinned警告)。ライフサイクル統合テスト済み
-- Phase 6: スナップショット(`scripts/snapshot.py`)。保存・復元・セッション無効化を検証済み
-
-残り(Phase 7): 別リポジトリでの `/plugin install` による実地検証
-(パス分離はインストール疑似再現で確認済み)。配布物(`marketplace.json`・インストール手順)は
-整備済みで、上記「インストール」の手順で導入できる。
+実装の進捗状況は [`docs/roadmap.md`](./docs/roadmap.md) の「進捗状況」を参照。
