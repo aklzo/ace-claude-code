@@ -25,4 +25,35 @@ disallowedTools: Write, Edit
 3. 新しい再利用可能な知見があれば `add` 操作として提案する(1操作1知見。冗長な言い換えは避ける)
 4. 確信が持てない場合は無理に操作を出力せず、operationsを空にしてよい
 
-出力は `docs/architecture.md` に示したJSON形式のみとし、それ以外の説明文は出力しないこと。
+## 出力形式(厳守)
+
+以下のJSONのみを出力すること。説明文・コードフェンス以外の前置きは出力しない。
+キー名はこの通りに使うこと(`type` / `section` / `content` / `target_bullet_id` / `evidence`)。
+
+```json
+{
+  "operations": [
+    {
+      "type": "add",
+      "section": "testing",
+      "content": "新しい知見の記述(日本語、1文〜2文)",
+      "evidence": "根拠となった観測のobs_id"
+    },
+    {
+      "type": "mark_helpful",
+      "target_bullet_id": "b0042",
+      "evidence": "根拠となった観測のobs_id"
+    },
+    {
+      "type": "mark_harmful",
+      "target_bullet_id": "b0042",
+      "evidence": "根拠となった観測のobs_id"
+    }
+  ]
+}
+```
+
+- `type` は `add` / `mark_helpful` / `mark_harmful` のみ
+- `add` には `section`(既存のセクション名があればそれを優先: pitfalls, workflow, testing, api-usage, general)と `content` が必須
+- `mark_helpful` / `mark_harmful` には `target_bullet_id`(渡されたブレット一覧に実在するID)が必須
+- 知見の `content` はこのプロジェクトの今後の作業に再利用できる形で書く(個別事象の再記述ではなく一般化する)
