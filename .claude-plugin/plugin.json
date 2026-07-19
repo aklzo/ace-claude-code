@@ -1,0 +1,5 @@
+{
+  "name": "ace-playbook",
+  "description": "Agentic Context Engineering (ACE) に基づく自己改善プレイブック。開発中のテスト失敗や訂正コメントから知見を蓄積し、以降のセッションに還元する。",
+  "version": "0.1.0"
+}
