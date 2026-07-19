@@ -98,6 +98,46 @@ pinnedブレットの内容・存在を自動で変更してはならない(上�
   そもそも信頼できないと判明した場合)
 - 「なぜこのブレットがpruneされたか」を`playbook_deltas`から遡って確認する
 
+### 運用手順(scripts/snapshot.py)
+
+スナップショットの保存タイミングは以下の通り自動化されている。
+
+- `daily`: SessionEndパイプライン(`scripts/session_end.py`)が1日1回(UTC)保存する
+- `promotion`: 評価ゲート(`scripts/governance_gate.py`)が昇格を適用したときに保存する
+- `manual`: 人間が大きな操作の前に `python scripts/snapshot.py --save manual` で保存する
+  (復元の実行時にも、復元前の状態が `manual` として自動保存される)
+
+#### スナップショットの一覧と復元
+
+```
+python scripts/snapshot.py --list
+python scripts/snapshot.py --restore <snapshot_id>
+python scripts/compile_skill.py   # 復元後は必ず再コンパイルする
+```
+
+復元の意味論(非交渉の原則2・4を守るための制約):
+
+- スナップショットに存在するブレットは、フィールド(内容・カウンター・status)を
+  スナップショット時点へ巻き戻す
+- スナップショット以後に作られたブレットは、物理削除ではなく `status='pruned'` の
+  ソフトデリートにし、`prune`(source=`human`)のdeltaを監査ログに残す
+- `provenance='human'` かつ `pinned=1` のブレットは復元処理でも一切変更しない
+  (差分がある場合は警告を出し、人間の判断に委ねる)
+
+#### 特定セッションのdelta無効化
+
+そのセッションのFBが信頼できないと判明した場合:
+
+```
+python scripts/snapshot.py --invalidate-session <session_id>
+python scripts/compile_skill.py
+```
+
+適用済みdeltaを決定的な逆操作(`add`→pruned化、`dedup_merge`/`update_counter`→
+カウンター逆増分、`promote`→candidateへ降格)で打ち消し、当該deltaを
+`eval_gate_status='rejected'` にする。`human_note` と `prune` は自動では戻さない
+(pinned保護と、prune前のstatusが機械的に確定できないため。警告を出して人間が判断する)。
+
 ## 異常検知(将来の拡張)
 
 短期間に大量のブレットが変更・削除された場合はアラートを出す、といった仕組みは

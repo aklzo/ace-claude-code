@@ -30,9 +30,23 @@ Claude Codeでの開発中に発生するフィードバック(テスト失敗�
 ├── db/
 │   └── schema.sql           # SQLiteスキーマの正本(DB実体は利用側プロジェクトの .claude/ace/ に作られる)
 ├── agents/
-│   └── reflector.md         # Reflectorのプロンプト正本(SessionEndフックからヘッドレス起動。Phase 3)
-├── hooks/                   # SessionStart注入・FB捕捉・SessionEnd起動のフック群(Phase 2/3で実装)
-├── scripts/                 # セットアップ・Curator・コンパイル用スクリプト(Phase 0/1/4/5で実装)
+│   └── reflector.md         # Reflectorのプロンプト正本(SessionEndフックからヘッドレス起動)
+├── commands/
+│   └── note-lesson.md       # /note-lesson スラッシュコマンド(人間による高信頼の教訓登録)
+├── hooks/
+│   ├── hooks.json           # フック登録の正本(SessionStart/PostToolUse(+Failure)/UserPromptSubmit/SessionEnd)
+│   └── on-*.sh              # 各フックの薄いラッパー(処理本体は scripts/)
+├── scripts/
+│   ├── ace_paths.py         # パス解決とDB接続の共通モジュール
+│   ├── setup_db.py          # DB初期化(冪等。SessionStartフックが初回に自動実行する)
+│   ├── capture_observation.py  # テスト失敗・訂正コメントの軽量捕捉(LLM不使用)
+│   ├── session_end.py       # SessionEndパイプライン(Reflector起動→Curator→ゲート→再コンパイル)
+│   ├── curator_merge.py     # Curator: 決定的マージ(LLM不使用)
+│   ├── governance_gate.py   # 評価ゲート(昇格・プルーニング)
+│   ├── snapshot.py          # スナップショット保存・復元・セッション無効化
+│   ├── compile_skill.py     # DB → playbook.md コンパイル(候補セクション・pinned警告つき)
+│   └── note_lesson.py       # /note-lesson の書き込み処理
+├── tests/                   # Curator・ゲート・コンパイル・スナップショットのpytest
 └── .claude-plugin/
     └── plugin.json          # プラグインマニフェスト
 ```
@@ -43,6 +57,20 @@ Claude Codeでの開発中に発生するフィードバック(テスト失敗�
 
 ## 現在の状態
 
-`docs/roadmap.md` のPhase 0のうちスキーマ定義と設計ドキュメントの改訂まで完了
-(SessionEnd起動・候補セクション方式・プロジェクトごとのパス解決を反映済み)。
-以降はClaude Codeで `docs/roadmap.md` に従って実装を進める想定。
+`docs/roadmap.md` の **Phase 6 まで実装済み**(テスト: `uvx pytest tests/`)。
+
+- Phase 0: パス解決・DB初期化・コンパイラ。動作確認済み
+- Phase 1: `/note-lesson`。シードブレット登録と `playbook.md` への反映を確認済み
+- Phase 2: フック配線。実セッションでSessionStart注入・テスト失敗捕捉の発火を確認済み。
+  **注意**: `PostToolUse` はツール成功時にしか発火しないため、exit code非0の失敗は
+  `PostToolUseFailure` で捕捉する(`docs/feedback-pipeline.md`)
+- Phase 3: Reflector(`scripts/session_end.py` が `claude -p` でヘッドレス起動)。
+  実観測から妥当な差分JSONが得られることを確認済み
+- Phase 4: Curator(`scripts/curator_merge.py`、決定的マージ)。重複判定・pin保護・
+  candidate作成・delta記録をpytestで検証済み
+- Phase 5: 評価ゲート(`scripts/governance_gate.py`)とコンパイル本番版
+  (候補セクション・件数上限・pinned警告)。ライフサイクル統合テスト済み
+- Phase 6: スナップショット(`scripts/snapshot.py`)。保存・復元・セッション無効化を検証済み
+
+残り(Phase 7): 別リポジトリでの `/plugin install` による実地検証
+(パス分離はインストール疑似再現で確認済み)。必要になったら `marketplace.json` を用意する。

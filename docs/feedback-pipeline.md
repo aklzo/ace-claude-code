@@ -32,9 +32,19 @@
 
 ### 1. テスト・ビルドの失敗(機械的シグナル)
 
-`PostToolUse` フックで、テスト/ビルドコマンド(`pytest`, `npm test` など)にマッチさせる。
-フックはstdinで `tool_name` / `tool_input` / `tool_response` を含むJSONを受け取るので、
-matcherは `Bash` とし、コマンド文字列の判定と失敗判定はスクリプト内で行う。
+`PostToolUse` / `PostToolUseFailure` の両フックで、テスト/ビルドコマンド(`pytest`,
+`npm test` など)にマッチさせる。matcherは `Bash` とし、コマンド文字列の判定と失敗判定は
+スクリプト内で行う。
+
+**両イベントの登録が必須である点に注意**(実セッションで確認済みの挙動)。
+
+- `PostToolUse` はツールが**成功したときにしか発火しない**。exit code非0で終わった
+  テストコマンドはこのイベントに届かない
+- exit code非0の失敗は `PostToolUseFailure` として届く。このとき出力は
+  `tool_response`(Noneになる)ではなく `error` フィールド(文字列)に入る。
+  `is_interrupt=true`(ユーザー中断)は失敗シグナルとして扱わない
+- `PostToolUse` 側は、パイプ等でexit codeが隠れたケースの保険として、stdout/stderrに
+  失敗痕跡(`FAILED` 等)がある場合のみ記録する
 
 exit codeと、stdout/stderrの末尾(全文ではなく、後続のReflectorが読みやすい程度の分量)を
 `pending_observations` に `source='post_tool_use'` として書き込む。この時点ではLLMを
