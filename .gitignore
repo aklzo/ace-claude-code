@@ -1,0 +1,6 @@
+# プロジェクトごとの実行時状態(docs/data-model.md「DBの配置」参照)
+.claude/ace/
+# 旧配置のDB(Phase 0で .claude/ace/ へ移行予定)
+db/playbook.db
+db/playbook.db-wal
+db/playbook.db-shm

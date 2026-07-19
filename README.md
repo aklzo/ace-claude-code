@@ -18,6 +18,9 @@ Claude Codeでの開発中に発生するフィードバック(テスト失敗�
 5. [`docs/governance.md`](./docs/governance.md) — 評価ゲート・人間による保護・ロールバック
 6. [`docs/roadmap.md`](./docs/roadmap.md) — 実装はここに書かれたフェーズ順に進める
 
+設計の「なぜ」(ACE論文との差分、却下した代替案、Claude Code適用時の技術的な難所)は
+[`docs/design-decisions.md`](./docs/design-decisions.md) にまとめている。
+
 ## ディレクトリ構成
 
 ```
@@ -25,18 +28,21 @@ Claude Codeでの開発中に発生するフィードバック(テスト失敗�
 ├── CLAUDE.md
 ├── docs/                    # 設計ドキュメント(上記参照)
 ├── db/
-│   └── schema.sql           # SQLiteスキーマ(実装済み)
-├── skills/playbook/
-│   └── SKILL.md             # Generatorが読むプレイブック(DBからの自動コンパイル結果)
+│   └── schema.sql           # SQLiteスキーマの正本(DB実体は利用側プロジェクトの .claude/ace/ に作られる)
 ├── agents/
-│   └── reflector.md         # Reflector subagent(Phase 3で実装)
-├── hooks/                    # Phase 2/3で実装するフック群
-├── scripts/                   # Phase 1/4/5で実装するCurator・コンパイル用スクリプト
+│   └── reflector.md         # Reflectorのプロンプト正本(SessionEndフックからヘッドレス起動。Phase 3)
+├── hooks/                   # SessionStart注入・FB捕捉・SessionEnd起動のフック群(Phase 2/3で実装)
+├── scripts/                 # セットアップ・Curator・コンパイル用スクリプト(Phase 0/1/4/5で実装)
 └── .claude-plugin/
     └── plugin.json          # プラグインマニフェスト
 ```
 
+実行時に生成されるプロジェクトごとの状態(`playbook.db`・コンパイル済み `playbook.md`)は、
+プラグイン本体ではなく利用側プロジェクトの `.claude/ace/` 配下に置かれる
+(`docs/data-model.md` 参照)。
+
 ## 現在の状態
 
-`docs/roadmap.md` のPhase 0(スキーマ定義)まで完了。以降はClaude Codeで
-`docs/roadmap.md` に従って実装を進める想定。
+`docs/roadmap.md` のPhase 0のうちスキーマ定義と設計ドキュメントの改訂まで完了
+(SessionEnd起動・候補セクション方式・プロジェクトごとのパス解決を反映済み)。
+以降はClaude Codeで `docs/roadmap.md` に従って実装を進める想定。

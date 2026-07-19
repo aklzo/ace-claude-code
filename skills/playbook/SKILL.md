@@ -1,24 +1,15 @@
 ---
 name: playbook
-description: "このプロジェクト固有の知見(テスト失敗や過去の訂正から蓄積された教訓)。コーディング・テスト・レビュー作業時に参照する。"
+description: "【廃止予定】プレイブックの配信はスキル経由ではなくSessionStartフック注入(.claude/ace/playbook.md)に変更された。docs/architecture.md参照。"
 ---
 
-# プロジェクトプレイブック
+# 【廃止予定】プロジェクトプレイブック(旧配信経路)
 
-このファイルは `db/playbook.db` から `scripts/compile_skill.py` によって自動生成される。
-**このファイルを直接編集しないこと。** 人間が知見を追加したい場合は `/note-lesson` コマンドを使うか、
-`docs/feedback-pipeline.md` の手順に従うこと。
+設計改訂により、プレイブックの配信経路はこのスキルから **`SessionStart` フックによる
+`.claude/ace/playbook.md` の注入** に変更された(スキルのdescription駆動の読み込みは、
+毎セッション参照されるべきプレイブックの経路として信頼できないため。
+`docs/architecture.md`「プレイブック本体」参照)。
 
-現時点ではプレイブックは空(Phase 0)。Phase 1で人間によるシードブレットが登録されると、
-ここにセクションごとの内容が展開される。
-
-## 運用ルール(Generatorへの指示)
-
-このプレイブックのいずれかのセクションを適用してタスクを進めた場合、作業ログの末尾に
-以下の形式で参照したブレットIDを記録すること。
-
-```
-[applied_bullets: b0012, b0042]
-```
-
-該当するブレットがなかった場合は何も記載しなくてよい。
+このディレクトリは `docs/roadmap.md` Phase 0 の実装時に削除する。
+「ブレット使用ログ」の指示文(`[applied_bullets: ...]`)は、コンパイル済み playbook.md の
+ヘッダーテンプレートに移管する(`docs/feedback-pipeline.md` 参照)。

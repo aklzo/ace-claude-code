@@ -1,15 +1,19 @@
 ---
 name: reflector
-description: "セッション終了時に、蓄積された観測(テスト失敗・訂正コメント)から教訓を抽出し、プレイブックへの差分候補(JSON)を生成する。Stopフックから起動される。"
+description: "セッション終了時に、蓄積された観測(テスト失敗・訂正コメント)から教訓を抽出し、プレイブックへの差分候補(JSON)を生成する。SessionEndフックから claude -p(ヘッドレス)で起動される。"
 model: sonnet
 disallowedTools: Write, Edit
 ---
 
 <!--
   実装は docs/roadmap.md の Phase 3 を参照。
-  このsubagentはDBへの書き込み権限を持たない(disallowedTools参照)。
-  判断(このagent)と書き込み(scripts/curator_merge.py)を分離すること。
-  出力フォーマットは docs/architecture.md の「Reflectorの出力」を参照。
+  このファイルはReflectorのプロンプト正本。フックからはセッション内サブエージェントを直接
+  起動できないため、hooks/on-session-end.sh が claude -p(ヘッドレス)でこのプロンプトを使って
+  独立プロセスとして実行する(docs/architecture.md 参照)。
+  ReflectorはDBへの書き込み権限を持たない(disallowedTools参照)。
+  判断(このプロンプト)と書き込み(scripts/curator_merge.py)を分離すること。
+  出力フォーマットは docs/architecture.md の「Reflectorの出力」、操作語彙とdeltaの対応は
+  docs/data-model.md を参照。
 -->
 
 あなたはこのプロジェクトのReflectorです。渡された観測データ(テスト失敗ログ、

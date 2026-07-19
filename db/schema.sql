@@ -1,5 +1,12 @@
--- ACE Playbook スキーマ
--- 詳細な設計意図は docs/data-model.md を参照
+-- ACE Playbook スキーマ(設計の正本)
+-- 詳細な設計意図は docs/data-model.md を参照。
+--
+-- 実行時のDB実体は利用側プロジェクトの .claude/ace/playbook.db に作られる
+-- (docs/data-model.md「DBの配置と接続時の約束」参照)。
+-- 接続ごとに PRAGMA foreign_keys=ON と busy_timeout の設定が必要
+-- (SQLiteはFKをデフォルトで強制しないため。journal_mode=WALはDBに永続化される)。
+
+PRAGMA journal_mode = WAL;
 
 CREATE TABLE IF NOT EXISTS playbook_bullets (
     id              TEXT PRIMARY KEY,
@@ -7,24 +14,32 @@ CREATE TABLE IF NOT EXISTS playbook_bullets (
     content         TEXT NOT NULL,
     helpful_count   INTEGER NOT NULL DEFAULT 0,
     harmful_count   INTEGER NOT NULL DEFAULT 0,
-    embedding       BLOB,
-    status          TEXT NOT NULL DEFAULT 'active' CHECK (status IN ('active', 'pruned')),
+    embedding       BLOB,  -- 将来の埋め込み用。v1では未使用(docs/data-model.md「重複判定」参照)
+    status          TEXT NOT NULL DEFAULT 'candidate' CHECK (
+        status IN ('candidate', 'active', 'pruned')
+    ),
     provenance      TEXT NOT NULL CHECK (provenance IN ('human', 'curator')),
     pinned          INTEGER NOT NULL DEFAULT 0 CHECK (pinned IN (0, 1)),
     created_at      TEXT NOT NULL DEFAULT (datetime('now')),
     updated_at      TEXT NOT NULL DEFAULT (datetime('now'))
 );
 
+CREATE TRIGGER IF NOT EXISTS trg_bullets_updated_at
+AFTER UPDATE ON playbook_bullets
+BEGIN
+    UPDATE playbook_bullets SET updated_at = datetime('now') WHERE id = NEW.id;
+END;
+
 CREATE TABLE IF NOT EXISTS playbook_deltas (
     delta_id            TEXT PRIMARY KEY,
     session_id          TEXT,
     timestamp           TEXT NOT NULL DEFAULT (datetime('now')),
     operation_type      TEXT NOT NULL CHECK (
-        operation_type IN ('add', 'update_counter', 'prune', 'dedup_merge', 'human_note')
+        operation_type IN ('add', 'update_counter', 'promote', 'prune', 'dedup_merge', 'human_note')
     ),
     target_bullet_id    TEXT,
     payload             TEXT NOT NULL,
-    source              TEXT NOT NULL CHECK (source IN ('reflector', 'human', 'test_failure')),
+    source              TEXT NOT NULL CHECK (source IN ('reflector', 'curator', 'human')),
     applied             INTEGER NOT NULL DEFAULT 0 CHECK (applied IN (0, 1)),
     eval_gate_status    TEXT NOT NULL DEFAULT 'pending' CHECK (
         eval_gate_status IN ('pending', 'passed', 'rejected')
@@ -47,7 +62,7 @@ CREATE TABLE IF NOT EXISTS pending_observations (
 CREATE TABLE IF NOT EXISTS playbook_snapshots (
     snapshot_id     TEXT PRIMARY KEY,
     timestamp       TEXT NOT NULL DEFAULT (datetime('now')),
-    reason          TEXT NOT NULL CHECK (reason IN ('daily', 'promotion')),
+    reason          TEXT NOT NULL CHECK (reason IN ('daily', 'promotion', 'manual')),
     content         TEXT NOT NULL
 );
 
