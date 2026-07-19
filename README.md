@@ -37,6 +37,8 @@ Claude Code のプラグインとして導入する。このリポジトリを c
 
 設計の「なぜ」(ACE論文との差分、却下した代替案、Claude Code適用時の技術的な難所)は
 [`docs/design-decisions.md`](./docs/design-decisions.md) にまとめている。
+将来構想(チーム・組織・職務レベルでのプレイブック共有)は
+[`docs/team-sharing.md`](./docs/team-sharing.md) を参照(構想段階・未実装)。
 
 ## ディレクトリ構成
 

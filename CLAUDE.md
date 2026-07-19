@@ -56,3 +56,4 @@ ACEの3つの役割を、Claude Codeの機能に以下のようにマッピン�
 - `docs/governance.md` — 評価ゲート、カナリア昇格、人間によるpin、ロールバック
 - `docs/roadmap.md` — フェーズごとの実装手順(実装時はここから読み始める)
 - `docs/design-decisions.md` — 設計判断の記録(論文との差分・却下した代替案・Claude Code適用の難所)
+- `docs/team-sharing.md` — チーム・組織・職務レベルでのプレイブック共有の構想(**構想段階・未実装**。現行フェーズの実装対象ではない)
