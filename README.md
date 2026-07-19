@@ -7,6 +7,23 @@ Claude Codeでの開発中に発生するフィードバック(テスト失敗�
 最終的にはClaude Codeのプラグインとしてパッケージ化し、複数のリポジトリで使い回すことを
 目標としている。
 
+## インストール
+
+Claude Code のプラグインとして導入する。このリポジトリを clone して他プロジェクトに
+組み込む使い方は想定していない(`docs/design-decisions.md` の難所3)。
+
+```
+/plugin marketplace add aklzo/ace-claude-code
+/plugin install ace-playbook@ace-playbook
+```
+
+- 前提: `python3`(標準ライブラリのみ使用)と `claude` CLI(Reflectorのヘッドレス起動に使用)
+- インストール後、最初のセッション開始時に `SessionStart` フックが導入先プロジェクトの
+  `.claude/ace/` に DB(`playbook.db`)と空のプレイブック(`playbook.md`)を自動生成する。
+  手動セットアップは不要
+- 教訓の手動登録は `/note-lesson "<教訓の内容>"`(経路ごとの扱いは `docs/feedback-pipeline.md`)
+- ローカルでの動作検証はGitHubを経由せず `/plugin marketplace add <このリポジトリへのローカルパス>` でも可能
+
 ## ドキュメント
 
 実装を始める前に、必ず以下の順で読むこと。
@@ -48,7 +65,8 @@ Claude Codeでの開発中に発生するフィードバック(テスト失敗�
 │   └── note_lesson.py       # /note-lesson の書き込み処理
 ├── tests/                   # Curator・ゲート・コンパイル・スナップショットのpytest
 └── .claude-plugin/
-    └── plugin.json          # プラグインマニフェスト
+    ├── plugin.json          # プラグインマニフェスト
+    └── marketplace.json     # 配布用カタログ(このリポジトリ自身を単一プラグインのマーケットプレイスにする)
 ```
 
 実行時に生成されるプロジェクトごとの状態(`playbook.db`・コンパイル済み `playbook.md`)は、
@@ -73,4 +91,5 @@ Claude Codeでの開発中に発生するフィードバック(テスト失敗�
 - Phase 6: スナップショット(`scripts/snapshot.py`)。保存・復元・セッション無効化を検証済み
 
 残り(Phase 7): 別リポジトリでの `/plugin install` による実地検証
-(パス分離はインストール疑似再現で確認済み)。必要になったら `marketplace.json` を用意する。
+(パス分離はインストール疑似再現で確認済み)。配布物(`marketplace.json`・インストール手順)は
+整備済みで、上記「インストール」の手順で導入できる。
