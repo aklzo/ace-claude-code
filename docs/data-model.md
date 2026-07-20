@@ -11,6 +11,9 @@
 - DB実体: `<プロジェクト>/.claude/ace/playbook.db`(`CLAUDE_PROJECT_DIR` を基準に解決する)
 - コンパイル済みプレイブック: `<プロジェクト>/.claude/ace/playbook.md`
 - このリポジトリ自身の開発(dogfooding)でも同じパスを使う
+- `.claude/ace/` 配下は全てローカル状態であり、コミットさせない。初期化
+  (`scripts/setup_db.py`)が `.claude/ace/.gitignore`(内容 `*`)を自動生成する
+  (既存の `.gitignore` がある場合は上書きしない)
 
 複数の書き手(各セッションのフック・Reflectorプロセス・Curatorスクリプト)が同じDBに
 アクセスするため、接続時は必ず以下を守る。
