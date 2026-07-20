@@ -2,7 +2,7 @@
 
 ## 進捗状況
 
-**Phase 6 まで実装済み**(テスト: `uvx pytest tests/`)。
+**Phase 7 まで完了**(テスト: `uvx pytest tests/`)。
 
 - Phase 0: パス解決・DB初期化・コンパイラ。動作確認済み
 - Phase 1: `/note-lesson`。シードブレット登録と `playbook.md` への反映を確認済み
@@ -17,9 +17,10 @@
   (候補セクション・件数上限・pinned警告)。ライフサイクル統合テスト済み
 - Phase 6: スナップショット(`scripts/snapshot.py`)。保存・復元・セッション無効化を検証済み
 
-残り(Phase 7): 別リポジトリでの `/plugin install` による実地検証
-(パス分離はインストール疑似再現で確認済み)。配布物(`marketplace.json`・READMEの
-インストール手順)は整備済み。
+- Phase 7: 別リポジトリでの `/plugin install` による実地検証。実運用フローの一巡
+  (注入→捕捉→Reflector→還元)と、検証で見つかった不具合の修正(v0.1.1 detach、
+  v0.1.2 /note-lesson・gitignore)まで完了。記録と残作業(v0.1.2 の実地再検証・
+  ループ最終区間の集計確認)は `docs/verification-phase7.md` を参照
 
 ## 進め方
 
