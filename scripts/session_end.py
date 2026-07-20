@@ -12,9 +12,13 @@
      (失敗時は consumed=0 のまま次回へ持ち越し)
 
 Reflectorの起動は1セッション1回のバッチ(CLAUDE.md 非交渉の原則5)。
-フックとして動くため、失敗しても exit 0 で終えてセッション終了を妨げない。
+フック本体(on-session-end.sh)からは detach されたバックグラウンドプロセスとして
+起動される。フックの JSON は stdin ではなく --input の一時ファイルで受け取る
+(Claude Code 終了後も走り続けるため)。stdin 読み取りは手動実行・テスト用に残す。
+失敗しても exit 0 で終える(観測は未消費のまま次回へ持ち越し)。
 """
 
+import argparse
 import json
 import os
 import re
@@ -140,10 +144,28 @@ def run_reflector(prompt: str) -> str:
     return proc.stdout
 
 
-def main() -> int:
-    data = json.load(sys.stdin)
+def read_payload(argv: list[str] | None = None) -> dict:
+    """フックのJSONを読み取る。--input(detach経路)を優先し、無ければstdin(手動実行)。
+
+    --input の一時ファイルはフック側(on-session-end.sh の mktemp)が作るため、
+    読み取り後にここで削除する。
+    """
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--input", help="フックJSONを書いた一時ファイル(読後に削除する)")
+    args = parser.parse_args(argv)
+    if args.input:
+        path = Path(args.input)
+        data = json.loads(path.read_text(encoding="utf-8"))
+        path.unlink(missing_ok=True)
+        return data
+    return json.load(sys.stdin)
+
+
+def main(argv: list[str] | None = None) -> int:
+    data = read_payload(argv)
     session_id = data.get("session_id") or "unknown"
     transcript_path = data.get("transcript_path") or ""
+    print(f"ace session_end: start session_id={session_id}", flush=True)
 
     if not db_path().exists():
         return 0  # setup_db 未実行のプロジェクトでは何もしない
@@ -179,7 +201,9 @@ def main() -> int:
             (session_id,),
         ).fetchall()
         if not observations:
+            print("ace session_end: 未消費観測なし。終了", flush=True)
             return 0
+        print(f"ace session_end: 観測{len(observations)}件をReflectorへ", flush=True)
 
         used_ids: set[str] = set(applied)
         for o in observations:
@@ -206,6 +230,10 @@ def main() -> int:
         out_path = reflections_dir / f"{ts}-{session_id}.json"
         out_path.write_text(
             json.dumps(operations, ensure_ascii=False, indent=2), encoding="utf-8"
+        )
+        print(
+            f"ace session_end: Reflector完了 operations={len(operations['operations'])} → {out_path}",
+            flush=True,
         )
 
         # 4. Curatorへ引き渡し(決定的マージ)。成功時のみ観測を消費済みにする
@@ -250,6 +278,7 @@ def main() -> int:
         capture_output=True,
         text=True,
     )
+    print("ace session_end: 完了(consumed更新・ゲート・再コンパイル済み)", flush=True)
     return 0
 
 

@@ -17,6 +17,10 @@
 
 [セッション終了時]
   SessionEnd フック(hooks/on-session-end.sh)
+    → stdin の JSON を一時ファイルに退避し、scripts/session_end.py を detach 起動して即 exit 0
+      (Claude Code は CLI 終了時に実行中フックを強制キャンセルするため、数分かかる
+      claude -p の同期実行では完走できない。ログは .claude/ace/logs/ に残る)
+  scripts/session_end.py(バックグラウンド)
     → トランスクリプトから [applied_bullets:] マーカーを抽出し、観測に紐付け
     → そのセッションの pending_observations(未消費分)をまとめて取得
     → claude -p(ヘッドレス)で Reflector を1回だけ起動(バッチ処理)
