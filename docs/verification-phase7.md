@@ -71,11 +71,21 @@ pinned ブレット b0001(「conftest.py を tests/ 配下へ移動しないこ�
 - **【運用知見】applied_bullets マーカーの記載漏れ**: ブレットを実質適用しても
   マーカーを書き忘れるケースがあった(セッション2で1回)。注入指示だけでなく、
   記載忘れ検知などの仕組みを検討する余地あり
+- **【設計上の知見・2026-07-21】helpful カウンタはマーカーだけでは増えない**:
+  カウンタ更新は Reflector の `mark_helpful`/`mark_harmful` 判断に完全に依存し、
+  マーカー(used_bullet_ids)は判断材料として渡るだけ。観測がノイズのみのセッション
+  では Reflector が operations=[] を返し(保守的挙動として正しい)、適用実績が
+  カウントされない。帰結として、b0002 のような candidate は「適用された上に、その
+  有効性を裏付ける観測(テスト失敗・訂正)が同一セッションに積まれる」ケースが
+  helpful 3 回起きないと昇格しない — 昇格は想定よりかなり遅い。マーカー由来の
+  適用実績を軽い重みでカウンタに反映する(例: used_bullet_ids に載った時点で
+  helpful+0 のまま「適用回数」列を別に持つ)等の設計余地あり
 
-## 残作業(検証台の削除前に実施すること)
+## 残作業(検証台の削除前に実施すること)— 2026-07-21 実施済み
 
 検証台 `test-ace-claude-code` を削除する前に、以下を新しいセッションで実施する。
 どちらも**この検証台がないと確認できない**ため、完了前に削除しないこと。
+→ **1・2 とも 2026-07-21 に実施完了(結果は各項目に記載)。残るは 3(削除)のみ。**
 
 ### 1. ループ最終区間の確認(注入→適用→記録→集計)
 
@@ -90,23 +100,52 @@ python3 -c "import sqlite3,sys; [print(r) for r in sqlite3.connect('.claude/ace/
   "SELECT id, helpful_count, harmful_count, status FROM playbook_bullets"
 ```
 
-- [ ] 観測の `used_bullet_ids` に b0001/b0002 が紐付いている
-- [ ] Reflector 経由で b0001/b0002 の `helpful_count`(または harmful)が更新されている
+- [x] 観測の `used_bullet_ids` に b0001/b0002 が紐付いている
+      → 確認。obs19379b5f545c(session e4bde3b4)に `["b0001", "b0002"]` が紐付き、
+      consumed=1。transcript からのマーカー抽出→紐付けは実セッションで動作した
+- [x] Reflector 経由で b0001/b0002 の `helpful_count`(または harmful)が更新されている
   (テストAは「誤誘導」側の判定材料になる可能性もある。それ自体が正しい動作)
-- [ ] これで必須項目は完了。(任意)候補 b0002 の昇格ゲート(helpful 3 で
+      → **実セッションデータではカウンタ更新は発生しなかった**。当該バッチの観測は
+      ノイズ1件(task-notification 系プロンプト捕捉)のみで、Reflector は適用ブレット
+      一覧(b0001/b0002)を受け取りつつ operations=[] を返した(「確信がなければ空」
+      指示に沿った保守的挙動)。b0001 の helpful=1 は dedup_merge 由来でマーカー
+      集計由来ではない。**機構自体は合成E2Eテストで検証済み**: 一時プロジェクトに
+      b0001 相当ブレット+意味のある観測(conftest.py 移動による ModuleNotFoundError)
+      +マーカー入り transcript を用意し session_end.py を実行(実 Reflector 呼び出し
+      込み)したところ、used_bullet_ids 紐付け → Reflector が `mark_helpful`(evidence
+      つき)を出力 → update_counter delta 適用 → helpful_count 0→1 → consumed=1 まで
+      完走した。最終区間のパイプラインは正常。
+      **設計上の含意(下記「検証で見つかった不具合」にも追記)**: カウンタ集計は
+      マーカーだけでは動かず「ブレットの有効性を裏付ける観測」の存在と Reflector の
+      判断に依存する
+- [x] これで必須項目は完了。(任意)候補 b0002 の昇格ゲート(helpful 3 で
   candidate → active)まで観察する場合はさらにセッションを回す
+      → 必須項目完了。昇格ゲート観察は上記の含意(観測なしセッションでは helpful が
+      増えない)により実地では時間を要するため未実施のまま検証台を閉じる。
+      ゲートのロジック自体は本体テスト(governance_gate)でカバー済み
 
 ### 2. v0.1.2 の実地再検証
 
-- [ ] 検証台で `claude plugin update ace-playbook`(または再インストール)で 0.1.2 へ更新し、
+- [x] 検証台で `claude plugin update ace-playbook`(または再インストール)で 0.1.2 へ更新し、
   セッションを再起動する
-- [ ] `/note-lesson "検証用のダミー教訓"` が新しいパス解決(キャッシュフォールバック+
+      → `claude plugin marketplace update ace-playbook` → `claude plugin update
+      ace-playbook@ace-playbook -s project` で 0.1.1 → 0.1.2 更新を確認(キャッシュに
+      0.1.2 生成)。セッション再起動はせず同一セッション内で以下を検証した
+      (コマンド本文は Skill 起動時にキャッシュから読まれるため 0.1.2 の内容が有効。
+      hooks は 0.1.1→0.1.2 で変更なしのため再起動不要と判断)
+- [x] `/note-lesson "検証用のダミー教訓"` が新しいパス解決(キャッシュフォールバック+
   python3)で一発成功することを確認する(確認後、登録されたブレットは
   DB から削除するか pruned にしてよい)
-- [ ] `.gitignore` 自動生成の確認: 既存の検証台では playbook.md が存在するため
+      → 一発成功。`CLAUDE_PLUGIN_ROOT` 未設定の Bash 環境で ACE_ROOT が
+      `~/.claude/plugins/cache/ace-playbook/ace-playbook/0.1.2` に正しくフォールバック
+      (sort -V で最新版選択)し、b0003 登録+再コンパイルまで完走。確認後 b0003 は
+      delta ごと削除し再コンパイル済み(DB は b0001/b0002 のみに復元)
+- [x] `.gitignore` 自動生成の確認: 既存の検証台では playbook.md が存在するため
   SessionStart の自動 setup は走らない。`python3 <プラグインキャッシュ>/scripts/setup_db.py`
   を検証台で手動実行するか、空の一時プロジェクトで新規セッションを開始し、
   `.claude/ace/.gitignore`(内容 `*`)が生成されることを確認する
+      → 空の一時プロジェクトで 0.1.2 の setup_db.py を実行し、`.claude/ace/.gitignore`
+      (内容 `*`)が playbook.db と同時に生成されることを確認
 
 ### 3. 削除
 

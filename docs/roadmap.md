@@ -19,8 +19,9 @@
 
 - Phase 7: 別リポジトリでの `/plugin install` による実地検証。実運用フローの一巡
   (注入→捕捉→Reflector→還元)と、検証で見つかった不具合の修正(v0.1.1 detach、
-  v0.1.2 /note-lesson・gitignore)まで完了。記録と残作業(v0.1.2 の実地再検証・
-  ループ最終区間の集計確認)は `docs/verification-phase7.md` を参照
+  v0.1.2 /note-lesson・gitignore)まで完了。v0.1.2 の実地再検証とループ最終区間の
+  集計確認も実施済み(残るは検証台の削除のみ)。記録は
+  `docs/verification-phase7.md` を参照
 
 ## 進め方
 
